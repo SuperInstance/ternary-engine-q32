@@ -1,0 +1,36 @@
+[package]
+name = "ternary-engine-q32"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+description = "Zero-dependency no_std Q32.32 fixed-point inference core for Cortex-M-class MCUs: ternary matvec, quantized linear/MLP layers, optional GRU cell, FNV-1a128 receipt. 32-bit limbs only, no 128-bit types."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["fixed-point", "no-std", "ternary", "embedded", "inference"]
+categories = ["embedded", "no-std", "algorithms"]
+repository = "https://github.com/SuperInstance/ternary-engine-q32"
+documentation = "https://docs.rs/ternary-engine"
+homepage = "https://crates.io/crates/ternary-engine-q32"
+publish = true
+exclude = [
+    "logs/*",
+    "scratch/*",
+    "sketches/*/build/*",
+    "off-duty.md",
+]
+
+[lib]
+name = "ternary_engine"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+# Zero external dependencies by construction: no [dependencies] table at all.
+
+[[example]]
+name = "gen_golden"
+path = "examples/gen_golden.rs"
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+debug = false
