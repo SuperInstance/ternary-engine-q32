@@ -177,3 +177,14 @@ RESULTS.md.
 - **[measured]** FNV-1a128 is non-cryptographic (transport checksum, not a MAC).
 - **[design]** the DELTA_SLOT projection ≠ neural forward pass (no activation/real-input
   matmul).
+
+## 0.2.0: the wire contract
+
+Descriptors cross targets as bytes, never as memory. `wire::AlgebraSpec`
+is 56 bytes: little-endian, fixed-width fields, reserved bits zero,
+identical on 32- and 64-bit targets (compile-verified for
+`thumbv8m.main-none-eabihf`; runtime-on-silicon is exercised separately).
+The pull kernel answers with a typed verdict - accept, refine, or REFUSE
+outside the certified band - and the fingerprint digest is pinned against
+an independent implementation plus negative controls, so an
+equivalent-looking rewrite that drops a carry cannot pass.

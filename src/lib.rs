@@ -35,17 +35,75 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+// Test-only std: the additive 0.2.0 modules ([pull], [ring], [wire]) carry
+// in-crate unit tests that use std asserts. The shipped library build stays
+// #[no_std] with zero std linkage; this attribute is cfg(test)-gated only.
+#[cfg(test)]
+extern crate std;
+
 pub mod activation;
 pub mod delta_slot;
 pub mod gru;
 pub mod hash;
 pub mod lin;
+pub mod pull;
 pub mod q32;
+pub mod ring;
 pub mod ternary;
+pub mod wire;
 
 pub use activation::{relu_q8, requant_q16_to_q8, sigmoid_q8, tanh_q8, Q8};
 pub use delta_slot::{DeltaSlot, DELTA_SLOT_LEN};
 pub use hash::{fnv1a128, splitmix32, Fnv1a128};
 pub use lin::Linear;
+pub use pull::{
+    pull_candidate_limb, pull_from_lattice, pull_query, pull_query_candidate, PullReport, PullSpec,
+    Verdict, MAX_PHYS,
+};
 pub use q32::Q32;
+pub use ring::{deflate_step_ops, Limb, RingCoord, MAX_DEG_D, MAX_DIM_N};
 pub use ternary::{code_to_weight, mag_word, tile_word};
+pub use wire::{
+    AlgebraSpec, WireError, ALGEBRA_SPEC_LEN, ALGEBRA_SPEC_MAGIC, ALGEBRA_SPEC_VERSION,
+};
+
+/// Typed runtime errors for the additive 0.2.0 inverse-pull surface
+/// ([ring], [pull]). The published 0.1.0 Q32 surface wraps on overflow;
+/// this surface never wraps silently — overflow is reported with the
+/// generation depth reached (the runtime-visible g_max of AUDIT-M4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PullError {
+    /// A checked ring operation overflowed the limb width at deflation /
+    /// inflation depth `depth` (steps completed before the failing step).
+    DepthOverflow {
+        /// Generation depth reached (number of successful steps before overflow).
+        depth: u32,
+    },
+    /// A checked Q32 operation overflowed the Q32.32 range during lifting or
+    /// projection at generation depth `depth`.
+    Q32Overflow {
+        /// Generation depth reached when the projection overflowed.
+        depth: u32,
+    },
+    /// The lift (physical query -> nearest lattice point) overflowed or left
+    /// the i32 lattice range.
+    LiftOverflow,
+    /// Specification violates a structural bound (N > MAX_DIM_N, D > MAX_DEG_D,
+    /// N > 6 for ternary enumeration, |c0| != 1, D < 1, phys_d > N).
+    BadSpec,
+}
+
+impl core::fmt::Display for PullError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            PullError::DepthOverflow { depth } => {
+                write!(f, "ring arithmetic overflow at generation depth {}", depth)
+            }
+            PullError::Q32Overflow { depth } => {
+                write!(f, "Q32 projection overflow at generation depth {}", depth)
+            }
+            PullError::LiftOverflow => f.write_str("lift overflow"),
+            PullError::BadSpec => f.write_str("invalid inverse-pull specification"),
+        }
+    }
+}
