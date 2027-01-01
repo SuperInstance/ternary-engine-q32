@@ -7,11 +7,16 @@ quantized linear/MLP layers with quantized activations, a small GRU cell interfa
 the FNV-1a128 receipt. It reproduces the canonical 48 B DELTA_SLOT golden
 **byte-for-byte**.
 
+`ternary-engine-q32` 0.2.0 is live on crates.io
+([verified-by-fetch], checksum
+`fbc5bcf4bdbf5a2fc52beae1a9d42c789215bb68d583ed9fb0f55dd5f13f8753`).
+This tree is the 0.3.0 candidate. This lane does not publish it.
+
 ```text
-cargo add ternary-engine         # add it to your project
-cargo test                        # 31 tests, debug
-cargo test --release              # 31 tests, release
-cargo clippy --all-targets -- -D warnings
+cargo add ternary-engine-q32     # the library crate name is ternary_engine
+cargo test --locked
+cargo +1.70.0 test --locked
+cargo +1.101.0 clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
@@ -75,8 +80,39 @@ requant_q16_to_q8(x) = clamp_i32( round_half_away_from_zero(x / 2^24) ).
 ### Ternary packing (2 bits per trit)
 
 2 bits per trit, 16 trits per u32 word, little-endian trit order (trit j in bits
-[2j+1 : 2j]). Codes: 00 = 0, 01 = +1, 10 = -1, 11 = reserved (never emitted; treated as
-0). Tiles are generated with splitmix32(base + j + seed).
+[2j+1 : 2j]). Codes: 00 = 0, 01 = +1, 10 = -1, 11 = reserved. `tile_word` never
+emits code 11. Externally supplied words can still carry it.
+
+The published functions disagree on that code, and both behaviours stay:
+
+| reader | code 11 |
+|---|---|
+| `code_to_weight` | weight **0** |
+| wrapping `matvec` / `project` | contributes **0**, the same weight |
+| `mag_word` | counts the lane as **nonzero** |
+| `try_matvec` / `try_project` | **refuses** the word |
+
+`mag_word` is a nonzero-code count, not a count of nonzero trit weights.
+On a word of sixteen reserved codes, `code_to_weight` reads every lane as
+0 and `mag_word` returns 16. The wrapping path keeps that split so the
+0.2.0 goldens stay byte-identical. The strict path refuses the word
+instead of picking one of the two readings.
+
+On the 0.3.0 candidate the seeded sweep printed
+`reserved-code refused: 10000/10000` [measured]. The wrapping path on
+those same words printed `wrapping reserved-code words matched: 10000/10000`.
+
+```rust
+use ternary_engine::ternary::{matvec, try_matvec, ReservedCode};
+
+let words = [0b11u32];
+let xs = [1u32; 16];
+assert_eq!(matvec(&words, &xs).to_bits(), 0);
+assert_eq!(
+    try_matvec(&words, &xs),
+    Err(ReservedCode::Reserved { word: 0, trit: 0 })
+);
+```
 
 ---
 
@@ -86,7 +122,7 @@ requant_q16_to_q8(x) = clamp_i32( round_half_away_from_zero(x / 2^24) ).
 |---|---|
 | q32 | Q32 (limbs, add_frac/sub_frac, wrapping add/sub/neg, Mul, mul_frac, scale_i32, compare) |
 | hash | splitmix32, Fnv1a128 (limb-based), fnv1a128(bytes) |
-| ternary | tile_word, trit_code, code_to_weight, mag_word, project (DELTA_SLOT reduce), matvec, matvec_alpha |
+| ternary | tile_word, trit_code, code_to_weight, mag_word, project, matvec, matvec_alpha, try_project, try_matvec, try_matvec_alpha |
 | delta_slot | DeltaSlot (48 B layout, to/from_le_bytes), golden_slot() |
 | activation | requant_q16_to_q8, relu_q8, sigmoid_q8 (piecewise-linear), tanh_q8, Q8_ONE |
 | lin | gen_q8, Linear (forward, forward_relu) |
@@ -110,7 +146,7 @@ let out: Q32 = matvec_alpha(&words, &xs, Q32::from_frac(0x6000_0000)); // alpha 
 golden_slot() regenerates the canonical tile (N = 1024 trits, seed/cell 0xDE03,
 clock 0, replica 1, tie 0) and its two Q32.32 projections, and packs the 48 B DELTA_SLOT:
 
-```
+```text
 hex:     0b00000003de000000000000000000006fb6e9ac090000000de81ff61900000000000000000000000100000000000000
 dot(0)  = 0x00000009ace9b66f
 dot2(0) = 0x00000019f61fe80d
@@ -171,9 +207,10 @@ RESULTS.md.
 - **[design]** sigmoid/tanh are piecewise-linear approximations (max abs error ~1.2%
   of full scale, measured vs an f64 oracle; symmetric to a few Q8.24 ulps).
 - **[design]** GruCell is an interface, not a trained/verified model.
-- **[unverified]** Cortex-M33 runtime bit-identity: the crate compiles for
+- **[design]** Cortex-M33 runtime bit-identity: the crate compiles for
   thumbv8m.main-none-eabihf and its arithmetic is oracle-proven on x86-64, but it has
-  not executed on the physical STM32U585 (board offline, no qemu).
+  not executed on the physical STM32U585 (board offline, no qemu). The M33 runtime
+  leg stays hardware-gated.
 - **[measured]** FNV-1a128 is non-cryptographic (transport checksum, not a MAC).
 - **[design]** the DELTA_SLOT projection ≠ neural forward pass (no activation/real-input
   matmul).

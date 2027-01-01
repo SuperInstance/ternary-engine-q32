@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.70"
 name = "ternary-engine-q32"
-version = "0.2.0"
+version = "0.3.0"
 build = false
 exclude = [
     "logs/*",
@@ -82,6 +82,10 @@ path = "tests/ternary.rs"
 [[test]]
 name = "fnv_negative_control"
 path = "tests/fnv_negative_control.rs"
+
+[[test]]
+name = "reserved_code"
+path = "tests/reserved_code.rs"
 
 [profile.release]
 opt-level = "s"

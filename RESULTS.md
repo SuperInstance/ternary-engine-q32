@@ -168,3 +168,83 @@ bash scripts/gen_golden.sh            # regenerate golden/ (cargo run --release 
 bash scripts/footprint.sh             # Cortex-M33 rlib section sizes
 bash scripts/mcu_compile.sh           # arduino-cli unoq static compile (hello + bench)
 ```
+
+---
+
+## 9. 0.3.0 reserved-code strict decode (2027-01-01)
+
+Base: published tarball `ternary-engine-q32` 0.2.0, sha256
+`fbc5bcf4bdbf5a2fc52beae1a9d42c789215bb68d583ed9fb0f55dd5f13f8753`.
+The crate was not in the git tree. The published source was copied to
+`breakthroughs/rnd/ternary-engine-q32/`. `Cargo.toml.orig` was excluded.
+
+Pre-registration sha256
+`953260e6364b99e63e8e667a9aa4ce27efb3d393314cd89ad24a75fc97fccf50`,
+frozen before the first candidate test. Kill text was not retuned.
+
+### 9.1 What was added
+
+`try_matvec`, `try_matvec_alpha`, and `try_project` refuse reserved code
+11 on externally supplied words. The wrapping `matvec`, `matvec_alpha`,
+and `project` bodies are the published 0.2.0 bodies. Golden files are
+byte-identical to the tarball.
+
+The README now states the split: `code_to_weight(3) == 0`, wrapping
+matvec treats code 11 as weight 0, and `mag_word` counts code 11 as
+nonzero.
+
+### 9.2 Gate outputs
+
+Recorded in `logs/gate-0.3.0.log`. The README doctest fence around the
+DELTA_SLOT hex was labeled `text` so rustdoc would not compile the hex
+block. That label is the only README fence repair. The same gate was
+re-fired after that repair. The freeze hash stayed
+`953260e6364b99e63e8e667a9aa4ce27efb3d393314cd89ad24a75fc97fccf50`.
+
+```text
+cargo fmt --check                          -> clean
+cargo +1.101.0 clippy --all-targets -- -D warnings -> clean
+cargo test --locked                        -> published suite 35/35 integration
+                                              and 25/25 unit; plus 3 reserved-code
+                                              tests and 2 README doctests
+cargo +1.70.0 test --locked                -> same counts
+```
+
+`cargo +1.70.0` read the version-3 lockfile with `--locked`. The lockfile
+was not moved aside. Cargo 1.70 printed `warning: unused manifest key:
+package.autolib`. That key was already in the published 0.2.0 manifest.
+It was left in place. The repository ignores `**/Cargo.lock`.
+
+### 9.3 Kill results
+
+| ID | Printed | Verdict |
+|---|---|---|
+| K1 | published suite 35/35 integration and 25/25 unit | held |
+| K2 | `reserved-code refused: 10000/10000` | held |
+| K3 | golden files byte-identical; `wrapping reserved-code words matched: 10000/10000` | held |
+
+Valid `tile_word` inputs printed `valid tile words accepted: 64/64`.
+
+### 9.4 Blast radius
+
+crates.io reverse dependencies of `ternary-engine-q32`: 2/2, both dev.
+`bitplane-ternary` 0.1.1 pins `=0.2.0`. `delta-slot-cross-hw` 0.1.0
+requires `^0.1.0`. Neither published requirement selects 0.3.0.
+
+Scratch copies, estate trees untouched:
+
+- bitplane scratch required `=0.3.0` and patched crates.io to the
+  candidate. `cargo tree` resolved the live oracle to the path
+  candidate and kept the 0.1.0 fixture from crates.io. Suite 20/20.
+  The bitplane harness still prints the label `0.2.0: 100000/100000`;
+  the resolved crate was 0.3.0. Fixture printed `0.1.0: 100000/100000`.
+- delta-slot scratch required `=0.3.0` and patched crates.io to the
+  candidate. CPU suite 15/15. The CUDA `gpu_harness` identity run was
+  not repeated.
+
+### 9.5 What stayed [design]
+
+Cortex-M33 runtime on the physical board stays `[design]`. The board is
+offline. Flash footprint and the C++ mirror sketch were not re-measured.
+This lane does not publish 0.3.0.
+

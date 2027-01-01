@@ -143,3 +143,68 @@ pub fn matvec(words: &[u32], xs: &[u32]) -> Q32 {
 pub fn matvec_alpha(words: &[u32], xs: &[u32], alpha: Q32) -> Q32 {
     matvec(words, xs) * alpha
 }
+
+/// A reserved trit code (`11`) found in an externally supplied word.
+///
+/// The wrapping paths ([matvec], [matvec_alpha], [project]) keep the
+/// published contract: code `11` contributes weight 0. The strict paths
+/// refuse the word instead of guessing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReservedCode {
+    /// Code `11` at trit `trit` of `words[word]`.
+    Reserved {
+        /// Index of the packed word.
+        word: usize,
+        /// Trit index within that word, `0..16`.
+        trit: u32,
+    },
+}
+
+impl core::fmt::Display for ReservedCode {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            ReservedCode::Reserved { word, trit } => {
+                write!(f, "reserved trit code 11 at word {word} trit {trit}")
+            }
+        }
+    }
+}
+
+/// First reserved code in `words`, scanning words in order and trits
+/// little-endian within each word. `None` when every code is a trit.
+pub fn first_reserved(words: &[u32]) -> Option<ReservedCode> {
+    for (w, &word) in words.iter().enumerate() {
+        let mut j = 0u32;
+        while j < TRITS_PER_WORD {
+            if trit_code(word, j) == 3 {
+                return Some(ReservedCode::Reserved { word: w, trit: j });
+            }
+            j += 1;
+        }
+    }
+    None
+}
+
+/// Strict matvec. Refuses any externally supplied word that carries
+/// reserved code `11`. On accepted words the result bits equal [matvec].
+pub fn try_matvec(words: &[u32], xs: &[u32]) -> Result<Q32, ReservedCode> {
+    if let Some(err) = first_reserved(words) {
+        return Err(err);
+    }
+    Ok(matvec(words, xs))
+}
+
+/// Strict alpha-scaled matvec. Same refusal rule as [try_matvec].
+pub fn try_matvec_alpha(words: &[u32], xs: &[u32], alpha: Q32) -> Result<Q32, ReservedCode> {
+    let acc = try_matvec(words, xs)?;
+    Ok(acc * alpha)
+}
+
+/// Strict projection. Refuses reserved code `11` before the wrapping
+/// reduce. On accepted words the result equals [project].
+pub fn try_project(words: &[u32], t: u32) -> Result<Projection, ReservedCode> {
+    if let Some(err) = first_reserved(words) {
+        return Err(err);
+    }
+    Ok(project(words, t))
+}

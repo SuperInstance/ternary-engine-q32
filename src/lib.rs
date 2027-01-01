@@ -62,7 +62,13 @@ pub use pull::{
 };
 pub use q32::Q32;
 pub use ring::{deflate_step_ops, Limb, RingCoord, MAX_DEG_D, MAX_DIM_N};
-pub use ternary::{code_to_weight, mag_word, tile_word};
+pub use ternary::{
+    code_to_weight, mag_word, tile_word, try_matvec, try_matvec_alpha, try_project, ReservedCode,
+};
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
 pub use wire::{
     AlgebraSpec, WireError, ALGEBRA_SPEC_LEN, ALGEBRA_SPEC_MAGIC, ALGEBRA_SPEC_VERSION,
 };

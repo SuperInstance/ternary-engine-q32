@@ -1,6 +1,25 @@
 # Changelog
 
+## 0.3.0
+
+Additive strict decode. The wrapping `matvec`, `matvec_alpha`, and
+`project` paths are unchanged.
+
+### Added
+- `try_matvec`, `try_matvec_alpha`, and `try_project` refuse reserved
+  code `11` on externally supplied words, with a typed
+  `ReservedCode::Reserved { word, trit }`.
+- README states the published split: `code_to_weight(3) == 0`, and
+  `mag_word` counts code `11` as nonzero.
+
+### Unchanged
+- Goldens, wrapping arithmetic, and the 0.2.0 suite.
+- Cortex-M33 runtime on the physical board stays `[design]`.
+
+This lane does not publish 0.3.0.
+
 ## 0.2.0 - 2026-12-30
+
 
 Strictly additive: every 0.1.0 public item, golden and behavior is
 unchanged; all 0.1.0 test files are byte-identical and still pass.
