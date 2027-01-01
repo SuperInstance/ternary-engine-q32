@@ -10,7 +10,7 @@ the FNV-1a128 receipt. It reproduces the canonical 48 B DELTA_SLOT golden
 `ternary-engine-q32` 0.2.0 is live on crates.io
 ([verified-by-fetch], checksum
 `fbc5bcf4bdbf5a2fc52beae1a9d42c789215bb68d583ed9fb0f55dd5f13f8753`).
-This tree is the 0.3.0 candidate. This lane does not publish it.
+This tree was the 0.3.0 candidate. This lane does not publish it. 0.3.0 was subsequently published on crates.io (max 0.3.0 at this prose correction).
 
 ```text
 cargo add ternary-engine-q32     # the library crate name is ternary_engine
@@ -225,3 +225,7 @@ The pull kernel answers with a typed verdict - accept, refine, or REFUSE
 outside the certified band - and the fingerprint digest is pinned against
 an independent implementation plus negative controls, so an
 equivalent-looking rewrite that drops a carry cannot pass.
+
+## License
+
+MIT OR Apache-2.0 — see [`LICENSE-MIT`](LICENSE-MIT) and [`LICENSE-APACHE`](LICENSE-APACHE).

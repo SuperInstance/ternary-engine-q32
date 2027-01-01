@@ -246,5 +246,5 @@ Scratch copies, estate trees untouched:
 
 Cortex-M33 runtime on the physical board stays `[design]`. The board is
 offline. Flash footprint and the C++ mirror sketch were not re-measured.
-This lane does not publish 0.3.0.
+This lane does not publish 0.3.0. 0.3.0 was subsequently published on crates.io (max 0.3.0 at this prose correction).
 

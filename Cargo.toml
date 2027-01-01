@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.70"
 name = "ternary-engine-q32"
-version = "0.3.0"
+version = "0.3.1"
 build = false
 exclude = [
     "logs/*",
