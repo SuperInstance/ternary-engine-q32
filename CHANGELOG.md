@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — 2027-01-01
+
+Prose hygiene patch. No code change. Present-tense unpublished claims
+are corrected to publication truth: `ternary-engine-q32` 0.3.0 is live on crates.io.
+Historical build-session measurements and dated HTTP 404 records stay.
+`src/` and `tests/` are unchanged.
+
 ## 0.3.0
 
 Additive strict decode. The wrapping `matvec`, `matvec_alpha`, and
@@ -16,7 +23,7 @@ Additive strict decode. The wrapping `matvec`, `matvec_alpha`, and
 - Goldens, wrapping arithmetic, and the 0.2.0 suite.
 - Cortex-M33 runtime on the physical board stays `[design]`.
 
-This lane does not publish 0.3.0.
+This lane does not publish 0.3.0. 0.3.0 was subsequently published on crates.io.
 
 ## 0.2.0 - 2026-12-30
 

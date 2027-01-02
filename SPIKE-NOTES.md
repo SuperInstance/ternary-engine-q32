@@ -1,6 +1,6 @@
 # SPIKE-NOTES — `ternary-engine-q32` 0.2.0 first additive spike
 
-**Lane:** te-020-spike (Worker, delegated) · **Date:** 2026-12-30 AKST · **Status:** SPIKE — additive, `publish = false`, not published.
+**Lane:** te-020-spike (Worker, delegated) · **Date:** 2026-12-30 AKST · **Status:** SPIKE — additive, `publish = false`, not published. The dated spike record stays. The crate was subsequently published on crates.io (max 0.3.0 at this prose correction).
 **Binding input:** `.research-cache/algebraic-ai/te-workspace/REVIEW.md` (extend-by-version, never fork; leaf law zero deps, `no_std`, `forbid(unsafe_code)`, MSRV 1.70).
 **Base:** published crate tarball `ternary-engine-q32-0.1.0`, sha256 `81ace589bce57af06686f1f50e36e07b267a3c55d19a3f306b0190f1025944ac` (matches REVIEW.md registry checksum), fetched to `.research-cache/staging/te-020-spike/te.crate` and extracted here.
 **Scope:** REVIEW.md §4 version ladder items + kills K3 (K1/K3-later MMA skipped — needs nvcc lanes, separate later lane).
